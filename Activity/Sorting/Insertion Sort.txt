@@ -1,0 +1,12 @@
+FUNCTION insertion_sort(a)
+	FOR i ← 1 TO LENGTH(a) - 1
+		key ← a[i]
+		j ← i - 1
+		WHILE j >= 0 AND a[j] > key
+			a[j + 1] ← a[j]            
+			j ← j - 1
+		a[j + 1] ← key                 
+	RETURN a
+
+
+insertion_sort([42, 17, 35, 8, 26])
