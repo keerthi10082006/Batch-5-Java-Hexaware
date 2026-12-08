@@ -1,1 +1,10 @@
+FUNCTION count_pairs(numbers, target)
+    Count <- 0
+    FOR i <- 1 TO length(numbers) - 1
+        FOR j <- i + 1 TO length(numbers)
+            IF numbers[i] + numbers[j] == target THEN
+                Count <- Count + 1
+    RETURN Count
+numbers <- [1, 5, 3, 7, 9, 2]
 
+PRINT count_pairs(numbers, 10)
