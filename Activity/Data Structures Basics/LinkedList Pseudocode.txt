@@ -1,0 +1,23 @@
+Class Node
+  value
+  next<-null
+Class LinkedList
+    head<-NULL
+   Function add_first(value)
+     node<- New Node(value)
+     node.next<-head
+     head<-node
+list=new LinkedList
+list.add_first(102)
+  Function delete_value(target)
+   IF head=null then return false
+   If head.value=target then
+      head<-head.next
+      return true
+   current<-head
+   while current.next=null
+      if current.next.value=target then
+        current.next<-current.next.next
+       return true
+      current<-current.next
+   Return false
