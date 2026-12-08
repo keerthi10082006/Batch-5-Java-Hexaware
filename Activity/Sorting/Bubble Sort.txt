@@ -1,0 +1,11 @@
+Function bubble_sort(a)
+    n ← LENGTH(a)
+    For pass ← 1 TO n - 1
+        swapped ← FALSE
+        For i ← 0 TO n - 1 - pass
+            If a[i] > a[i + 1] Then
+                SWAP a[i], a[i + 1]
+                swapped ← True
+        If not swapped Then
+            Break      
+    Return a
