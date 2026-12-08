@@ -1,0 +1,10 @@
+function climb_ways(number)
+    if (number <= 1) then
+        return 1  
+    int[] fibo = new int[number + 1]
+    fibo[0] <- 1
+    fibo[1] <- 1
+    For i <- 2 To number
+        fibo[i] <- fibo[i - 2] + fibo[i - 1]
+    return fibo[number]
+print climb_ways(3)
