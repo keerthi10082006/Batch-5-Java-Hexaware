@@ -1,0 +1,17 @@
+function binary_search(numbers, target)
+    count <- 0
+    low <- 0
+    high <- numbers.length - 1
+    while (low <= high)
+        count <- count + 1
+        mid <- (low + high) / 2
+        if (numbers[mid] == target) then
+            return numbers[mid], count
+        else if (numbers[mid] < target) then
+            low <- mid + 1
+        else
+            high <- mid - 1
+    return -1, count
+
+numbers <- [3, 8, 15, 21, 34, 42, 57, 63, 71]
+print binary_search(numbers, 57)
