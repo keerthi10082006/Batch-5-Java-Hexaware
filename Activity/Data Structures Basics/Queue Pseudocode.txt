@@ -1,0 +1,21 @@
+class ListQueue
+  Function ListQueue()
+     this.items<-empty list  
+     this.shifts<-0
+ 
+  Function enqueue(item)   
+     Append item to this.item  
+  
+  Function is_empty()
+    return length(this.items)=0
+
+  Function dequeue()
+    if this.is_empty() then return "Queue Empty"
+   front<-this.items[0]
+   this.shifts<- this.shifts+length(this.items)-1  
+   remove first from this.items  
+   return front
+ 
+  Function peek()
+    if this.is_empty() then return "Queue Empty"
+     return this.items[0]
