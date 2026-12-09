@@ -1,0 +1,16 @@
+FUNCTION recommend(batches, course, session, max_size)
+    best = NONE
+    best_score = -1
+    FOR EACH batch IN batches
+        IF batch.seats > max_size THEN
+        points = 0
+        IF batch.course = course THEN
+            points = points + 3
+        IF batch.session = session THEN
+            points = points + 2
+        IF batch.seats <= max_size THEN
+            points = points + 1
+        IF points > best_score THEN
+            best_score = points
+            best = batch
+    RETURN best.name
