@@ -1,0 +1,37 @@
+a table of 7 buckets. put(1012, "Anu")=4, put(1025, "Bala")=3, put(1041, "Esha")=5, put(1056, "Dev")=6, put(1064, "Farah") 0. Then get(1041), contains(1099), remove(1056), contains(1056),put(1033,"Rani")=4
+[Anu,Rani] contains(1033)
+
+CLASS HashMap
+    FUNCTION HashMap(size)
+        this.buckets ← array of size empty lists
+        this.count ← 0
+ 
+    FUNCTION index_of(key)                              
+        RETURN hash_int(key, LENGTH(this.buckets))
+ 
+    FUNCTION put(key, value)
+        b ← this.index_of(key)                      
+        FOR EACH pair IN this.buckets[b]
+            IF pair.key = key THEN
+                pair.value ← value              
+                RETURN
+        APPEND (key, value) TO this.buckets[b]     
+        this.count ← this.count + 1
+ 
+    FUNCTION get(key)
+        b ← this.index_of(key) 
+        FOR EACH pair IN this.buckets[b]
+            IF pair.key = key THEN RETURN pair.value
+        RETURN NULL
+ 
+    FUNCTION contains(key) 
+        RETURN this.get(key) ≠ NULL
+ 
+    FUNCTION remove(key)
+        b ← this.index_of(key)
+        FOR EACH pair IN this.buckets[b]
+            IF pair.key = key THEN
+                REMOVE pair FROM this.buckets[b]
+                this.count ← this.count - 1
+                RETURN TRUE
+        RETURN FALSE
