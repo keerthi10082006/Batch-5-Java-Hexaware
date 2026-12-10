@@ -1,0 +1,48 @@
+Function hash_text(text,size)
+h<-0
+For Each ch In text
+   h<-(h*31+ORD(ch)) MOD size   
+   Return h
+ 
+Function hash_int(key,size)
+  Return key Mod size
+
+Dry Run:
+
+hash_text("Java",7)=?
+Hash table =([],[Web],[],[],[Java,Data],[],[])
+ 
+J
+h=(0*31+74)Mod 7= 4
+
+a
+h=(4*31+97)Mod 7=221 mod 7= 4
+ 
+V
+h=(4*31+118)Mod 7=242 mod 7=4
+ 
+a
+h=(4*31+97)Mod 7=221 mod 7= 4
+
+For Web:
+W
+h=(0*31+87) Mod 7 = 3
+
+e
+h=(3*31+101) Mod 7 = 5
+
+b
+h=(5*31+98) Mod 7 = 1
+
+For Data:
+D
+h=(0*31+68) Mod 7 = 5
+
+a
+h=(4*31+97)Mod 7=221 mod 7= 4
+
+t
+h=(0*31+116) Mod 7 = 4
+
+a
+h=(4*31+97)Mod 7=221 mod 7= 4
