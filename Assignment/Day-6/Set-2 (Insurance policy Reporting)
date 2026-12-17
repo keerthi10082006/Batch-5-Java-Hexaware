@@ -1,0 +1,205 @@
+// CREATE DATABASE
+CREATE DATABASE InsuranceDB;
+USE InsuranceDB;
+
+// CREATE CUSTOMERS TABLE
+
+CREATE TABLE customers (
+    customer_id INT PRIMARY KEY,
+    first_name VARCHAR(50),
+    age INT
+);
+
+// CREATE PRODUCTS TABLE
+
+CREATE TABLE products (
+    product_id INT PRIMARY KEY,
+    product_name VARCHAR(50)
+);
+
+// CREATE AGENTS TABLE
+
+CREATE TABLE agents (
+    agent_id INT PRIMARY KEY,
+    agent_name VARCHAR(50)
+);
+
+// CREATE POLICIES TABLE
+
+CREATE TABLE policies (
+    policy_id INT PRIMARY KEY,
+    policy_number VARCHAR(20),
+    customer_id INT,
+    product_id INT,
+    agent_id INT,
+    start_date DATE,
+    expiry_date DATE,
+    status VARCHAR(20),
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
+    FOREIGN KEY (product_id) REFERENCES products(product_id),
+    FOREIGN KEY (agent_id) REFERENCES agents(agent_id)
+);
+
+//CREATE PREMIUMS TABLE
+
+CREATE TABLE premiums (
+    premium_id INT PRIMARY KEY,
+    policy_id INT,
+    premium_amount DECIMAL(10,2),
+    FOREIGN KEY (policy_id) REFERENCES policies(policy_id)
+);
+
+// CREATE CLAIMS TABLE
+
+CREATE TABLE claims (
+    claim_id INT PRIMARY KEY,
+    policy_id INT,
+    claim_amount DECIMAL(10,2),
+    FOREIGN KEY (policy_id) REFERENCES policies(policy_id)
+);
+
+// INSERT CUSTOMERS
+
+INSERT INTO customers VALUES
+(1, 'Keerthi', 22),
+(2, 'Priya', 28),
+(3, 'Rahul', 35),
+(4, 'Arun', 45),
+(5, 'Divya', 55),
+(6, 'Karthik', 65);
+
+// INSERT PRODUCTS
+
+INSERT INTO products VALUES
+(101, 'Life Insurance'),
+(102, 'Health Insurance'),
+(103, 'Vehicle Insurance'),
+(104, 'Travel Insurance'),
+(105, 'Home Insurance');
+
+// INSERT AGENTS
+
+INSERT INTO agents VALUES
+(1, 'Ravi'),
+(2, 'Kumar'),
+(3, 'Anitha'),
+(4, 'Priya'),
+(5, 'Suresh'),
+(6, 'Divya');
+
+// INSERT POLICIES
+
+INSERT INTO policies VALUES
+(1, 'POL1001', 1, 101, 1, '2026-01-10',
+ DATE_ADD(CURDATE(), INTERVAL 10 DAY), 'Active'),
+(2, 'POL1002', 1, 102, 2, '2026-02-15',
+ DATE_ADD(CURDATE(), INTERVAL 20 DAY), 'Active'),
+(3, 'POL1003', 2, 103, 3, '2026-03-20',
+ DATE_ADD(CURDATE(), INTERVAL 45 DAY), 'Active'),
+(4, 'POL1004', 3, 101, 4, '2026-04-10',
+ '2027-04-10', 'Active'),
+(5, 'POL1005', 4, 104, 5, '2026-05-15',
+ '2027-05-15', 'Expired'),
+(6, 'POL1006', 5, 105, 6, '2026-06-20',
+ '2027-06-20', 'Active'),
+(7, 'POL1007', 6, 102, 1, '2026-07-10',
+ '2027-07-10', 'Active'),
+(8, 'POL1008', 2, 103, 2, '2026-08-15',
+ '2027-08-15', 'Active');
+
+// INSERT PREMIUMS
+
+INSERT INTO premiums VALUES
+(1, 1, 5000),
+(2, 2, 6000),
+(3, 3, 4000),
+(4, 4, 7000),
+(5, 5, 3000),
+(6, 6, 8000),
+(7, 7, 4500),
+(8, 8, 5500);
+
+// INSERT CLAIMS
+
+INSERT INTO claims VALUES
+(1, 1, 2000),
+(2, 2, 3000),
+(3, 3, 1500),
+(4, 4, 4000),
+(5, 6, 2500),
+(6, 8, 2000);
+
+// DISPLAY ALL TABLES
+SELECT * FROM customers;
+SELECT * FROM products;
+SELECT * FROM agents;
+SELECT * FROM policies;
+SELECT * FROM premiums;
+SELECT * FROM claims;
+
+Questions:
+
+--> 1. Display policies expiring in the next 30 days:
+
+SELECT * FROM policies
+WHERE expiry_date BETWEEN CURDATE()
+AND DATE_ADD(CURDATE(), INTERVAL 30 DAY);
+
+--> 2. Find total premium for each product:
+
+SELECT p.product_name,SUM(pr.premium_amount) AS total_premium
+FROM products p
+JOIN policies po
+ON p.product_id = po.product_id
+JOIN premiums pr
+ON po.policy_id = pr.policy_id
+GROUP BY p.product_name;
+
+--> 3.Find customers having more than one active policy:
+
+SELECT customer_id, COUNT(policy_id) AS total_policies
+FROM policies
+WHERE status = 'Active'
+GROUP BY customer_id
+HAVING COUNT(policy_id) > 1;
+
+--> 4.Find total claims for each product:
+
+SELECT p.product_name, SUM(c.claim_amount) AS total_claim
+FROM products p
+JOIN policies po
+ON p.product_id = po.product_id
+JOIN claims c
+ON po.policy_id = c.policy_id
+GROUP BY p.product_name;
+
+--> 5.Find policies without claims:
+
+SELECT po.policy_id
+FROM policies po
+LEFT JOIN claims c
+ON po.policy_id = c.policy_id
+WHERE c.policy_id IS NULL;
+
+--> 6.Find average premium:
+
+SELECT AVG(premium_amount) AS average_premium
+FROM premiums;
+
+--> 7.Find monthly new policies:
+
+SELECT MONTH(start_date) AS policy_month, COUNT(*) AS total_policies
+FROM policies
+GROUP BY MONTH(start_date);
+
+--> 8.Find top 5 agents by premium:
+
+SELECT agent_id, SUM(premium_amount) AS total_premium
+FROM policies po
+JOIN premiums pr
+ON po.policy_id = pr.policy_id
+GROUP BY agent_id
+ORDER BY total_premium DESC
+LIMIT 5;
+
+
