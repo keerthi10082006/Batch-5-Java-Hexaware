@@ -1,0 +1,247 @@
+create database AssignmentDb;
+use AssignmentDb;
+
+-- 1
+CREATE TABLE Circles (
+    circle_id INT PRIMARY KEY,
+    circle_name VARCHAR(50)
+);
+
+-- 2
+CREATE TABLE Plans (
+    plan_id INT PRIMARY KEY,
+    plan_name VARCHAR(100),
+    monthly_rent DECIMAL(10,2),
+    data_limit_mb INT
+);
+
+-- 3
+CREATE TABLE Subscribers (
+    subscriber_id INT PRIMARY KEY,
+    subscriber_name VARCHAR(100),
+    phone_number VARCHAR(15),
+    circle_id INT,
+    plan_id INT,
+    join_date DATE,
+    FOREIGN KEY (circle_id) REFERENCES Circles(circle_id),
+    FOREIGN KEY (plan_id) REFERENCES Plans(plan_id)
+);
+
+-- 4
+CREATE TABLE Call_Records (
+    record_id INT PRIMARY KEY,
+    subscriber_id INT,
+    call_minutes DECIMAL(10,2),
+    data_used_mb DECIMAL(10,2),
+    usage_date DATE,
+    FOREIGN KEY (subscriber_id) REFERENCES Subscribers(subscriber_id)
+);
+
+-- 5
+CREATE TABLE Invoices (
+    invoice_id INT PRIMARY KEY,
+    invoice_number VARCHAR(30) UNIQUE,
+    subscriber_id INT,
+    plan_id INT,
+    invoice_date DATE,
+    due_date DATE,
+    payment_date DATE,
+    amount DECIMAL(10,2),
+    status VARCHAR(20),
+    FOREIGN KEY (subscriber_id) REFERENCES Subscribers(subscriber_id),
+    FOREIGN KEY (plan_id) REFERENCES Plans(plan_id)
+);
+
+//insert values
+INSERT INTO Circles VALUES
+(1, 'Chennai'),
+(2, 'Coimbatore'),
+(3, 'Bangalore');
+
+INSERT INTO Plans VALUES
+(101, 'Basic Plan', 199, 2048),
+(102, 'Standard Plan', 399, 5120),
+(103, 'Premium Plan', 599, 10240),
+(104, 'Family Plan', 799, 15360);
+
+
+INSERT INTO Subscribers VALUES
+(1001, 'Arun', '9876543210', 1, 101, '2025-01-10'),
+(1002, 'Priya', '9876543211', 1, 102, '2025-02-15'),
+(1003, 'Rahul', '9876543212', 2, 103, '2025-03-20'),
+(1004, 'Sneha', '9876543213', 2, 101, '2025-04-12'),
+(1005, 'Vikram', '9876543214', 3, 104, '2025-05-18'),
+(1006, 'Divya', '9876543215', 3, 102, '2025-06-22'),
+(1007, 'Karthik', '9876543216', 1, 103, '2025-07-05'),
+(1008, 'Meena', '9876543217', 2, 104, '2025-08-14');
+
+
+INSERT INTO Call_Records VALUES
+(1, 1001, 120, 1500, DATE_SUB(CURDATE(), INTERVAL 2 MONTH)),
+(2, 1001, 90, 1800, DATE_SUB(CURDATE(), INTERVAL 1 MONTH)),
+(3, 1001, 150, 1200, CURDATE()),
+
+(4, 1002, 200, 2500, DATE_SUB(CURDATE(), INTERVAL 2 MONTH)),
+(5, 1002, 180, 3000, DATE_SUB(CURDATE(), INTERVAL 1 MONTH)),
+(6, 1002, 100, 1000, CURDATE()),
+
+(7, 1003, 300, 4000, DATE_SUB(CURDATE(), INTERVAL 1 MONTH)),
+(8, 1003, 250, 3500, CURDATE()),
+
+(9, 1004, 80, 500, DATE_SUB(CURDATE(), INTERVAL 1 MONTH)),
+(10, 1004, 100, 700, CURDATE()),
+
+(11, 1005, 400, 8000, DATE_SUB(CURDATE(), INTERVAL 1 MONTH)),
+(12, 1005, 350, 7000, CURDATE()),
+
+(13, 1006, 150, 2000, DATE_SUB(CURDATE(), INTERVAL 1 MONTH)),
+(14, 1006, 170, 2500, CURDATE()),
+
+(15, 1007, 100, NULL, DATE_SUB(CURDATE(), INTERVAL 1 MONTH)),
+(16, 1007, 120, 3000, CURDATE());
+
+INSERT INTO Invoices VALUES
+(1, 'INV2026001', 1001, 101,
+ DATE_SUB(CURDATE(), INTERVAL 2 MONTH),
+ DATE_SUB(CURDATE(), INTERVAL 45 DAY),
+ DATE_SUB(CURDATE(), INTERVAL 40 DAY),
+ 199, 'Paid'),
+
+(2, 'INV2026002', 1002, 102,
+ DATE_SUB(CURDATE(), INTERVAL 2 MONTH),
+ DATE_SUB(CURDATE(), INTERVAL 40 DAY),
+ DATE_SUB(CURDATE(), INTERVAL 35 DAY),
+ 399, 'Paid'),
+
+(3, 'INV2026003', 1003, 103,
+ DATE_SUB(CURDATE(), INTERVAL 2 MONTH),
+ DATE_SUB(CURDATE(), INTERVAL 35 DAY),
+ NULL,
+ 599, 'Overdue'),
+
+(4, 'INV2026004', 1004, 101,
+ DATE_SUB(CURDATE(), INTERVAL 1 MONTH),
+ DATE_SUB(CURDATE(), INTERVAL 25 DAY),
+ DATE_SUB(CURDATE(), INTERVAL 20 DAY),
+ 199, 'Paid'),
+
+(5, 'INV2026005', 1005, 104,
+ DATE_SUB(CURDATE(), INTERVAL 1 MONTH),
+ DATE_SUB(CURDATE(), INTERVAL 20 DAY),
+ NULL,
+ 799, 'Overdue'),
+
+(6, 'INV2026006', 1006, 102,
+ DATE_SUB(CURDATE(), INTERVAL 1 MONTH),
+ DATE_SUB(CURDATE(), INTERVAL 10 DAY),
+ NULL,
+ 399, 'Pending'),
+
+(7, 'INV2026007', 1007, 103,
+ DATE_SUB(CURDATE(), INTERVAL 1 MONTH),
+ DATE_SUB(CURDATE(), INTERVAL 5 DAY),
+ DATE_SUB(CURDATE(), INTERVAL 3 DAY),
+ 599, 'Paid'),
+
+(8, 'INV2026008', 1001, 101,
+ CURDATE(),
+ DATE_ADD(CURDATE(), INTERVAL 15 DAY),
+ NULL,
+ 199, 'Pending'),
+
+(9, 'INV2026009', 1002, 102,
+ CURDATE(),
+ DATE_ADD(CURDATE(), INTERVAL 20 DAY),
+ NULL,
+ 399, 'Pending'),
+
+(10, 'INV2026010', 1003, 103,
+ CURDATE(),
+ DATE_ADD(CURDATE(), INTERVAL 25 DAY),
+ NULL,
+ 599, 'Pending');
+ 
+ 
+ 
+ SELECT * FROM Circles;
+SELECT * FROM Plans;
+SELECT * FROM Subscribers;
+SELECT * FROM Call_Records;
+SELECT * FROM Invoices;
+
+-- 1.Find total call minutes per plan.
+select p.plan_id,p.plan_name,sum(cl.call_minutes) as total from plans p join subscribers s on(p.plan_id=s.plan_id)
+  join call_records cl on(cl.subscriber_id=s.subscriber_id) group by p.plan_id,p.plan_name;
+  
+  -- 2.Find subscribers exceeding their data limit.
+  select p.plan_id,p.data_limit_mb,s.subscriber_name ,sum(cl.data_used_mb) as totalusage from plans p join subscribers s on(p.plan_id=s.plan_id)
+ join call_Records cl on(cl.subscriber_id=s.subscriber_id) group by  p.plan_id,
+    p.data_limit_mb,s.subscriber_id,s.subscriber_name having p.data_limit_mb < sum(cl.data_used_mb);
+-- 3.Find month-wise revenue.
+select year(invoice_date) as year,month(invoice_date) as month ,sum(amount) as revenue
+ from Invoices group by month(invoice_date),year(invoice_date);
+ 
+-- 4.Find invoices overdue by more than 15 days
+ select invoice_id,due_date,datediff(curdate(),due_date)as overdue_date from invoices
+ where datediff(curdate(),due_date)>15 and payment_date is null;
+ 
+ -- 5.Find subscribers with no usage
+ select s.subscriber_id,s.subscriber_name from subscribers s left join call_records cl on(s.subscriber_id=cl.subscriber_id) 
+where cl.record_id is null;
+
+-- 6.Calculate ARPU (Average Revenue Per User) by circle
+select c. circle_name , sum( i.amount)/count(distinct s.subscriber_id) as ARPU from circles c join subscribers s on(c.circle_id=s.circle_id)
+join invoices i on(s.subscriber_id = i.subscriber_id)group by c.circle_id,c.circle_name;
+
+-- 7.Find plan popularity based on subscriber count.
+select p.plan_id,p.plan_name,count(p.plan_id) as count from plans p join subscribers s 
+on(p.plan_id=s.plan_id) group by p.plan_id,p.plan_name order by count(p.plan_id) desc limit 1;
+
+-- 8.Find the top 10 data consumers
+select subscriber_id ,sum(data_used_mb) as datausage from Call_Records 
+group by subscriber_id order by sum(data_used_mb) desc limit 10;
+
+-- 9.format invoice numbers 
+select  concat(substring(invoice_number,1,3),'-',
+substring(invoice_number,4,4),'-',
+substring(invoice_number,8,3)) as formated_invoice_number from invoices;
+-- 10.calculate the due-date status.
+ select
+    invoice_id,
+    case
+      when payment_date IS NOT NULL THEN 'Paid'
+    when  payment_date IS NULL AND due_date < CURDATE() THEN 'Overdue'
+    else 'Pending'
+    END AS due_date_status
+FROM Invoices;
+
+-- 11.Without IFNULL / COALESCE
+select s.subscriber_id,s.subscriber_name ,sum(cl.data_used_mb) as total_usage,avg(cl.data_used_mb)as average_usage from subscribers s left join 
+Call_records cl on s.subscriber_id=cl.subscriber_id group by 
+s.subscriber_id,s.subscriber_name;
+
+-- 12.With IFNULL 
+
+select s.subscriber_id,s.subscriber_name ,ifnull(sum(cl.data_used_mb),0) as total_usage,
+ifnull(avg(cl.data_used_mb),0) as average_usage from subscribers s left join 
+Call_records cl on s.subscriber_id=cl.subscriber_id group by 
+s.subscriber_id,s.subscriber_name;
+
+-- 13.Create a query that uses a join with GROUP BY and an aggregate to show revenue per plan and circle.
+SELECT
+    p.plan_name,
+    c.circle_name,
+    SUM(i.amount) AS total_revenue
+FROM Plans p
+JOIN Subscribers s
+    ON p.plan_id = s.plan_id
+JOIN Invoices i
+    ON s.subscriber_id = i.subscriber_id
+JOIN Circles c
+    ON s.circle_id = c.circle_id
+GROUP BY
+    p.plan_id,
+    p.plan_name,
+    c.circle_id,
+    c.circle_name
+ORDER BY total_revenue DESC;
