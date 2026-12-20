@@ -1,0 +1,180 @@
+create database AssignmentDb;
+use AssignmentDb;
+create table Customers (
+    customer_id INT PRIMARY KEY,
+    first_name VARCHAR(50),
+    last_name VARCHAR(50),
+    city VARCHAR(50)
+);
+
+create table Categories (
+    category_id INT PRIMARY KEY,
+    category_name VARCHAR(50)
+);
+create table Products (
+    product_id INT PRIMARY KEY,
+    product_name VARCHAR(100),
+    category_id INT,
+    FOREIGN KEY (category_id) REFERENCES Categories(category_id)
+);
+
+create table Orders (
+    order_id INT PRIMARY KEY,
+    customer_id INT,
+    order_date DATE,
+    FOREIGN KEY (customer_id) REFERENCES Customers(customer_id)
+);
+
+create table Order_Items (
+    item_id INT PRIMARY KEY,
+    order_id INT,
+    product_id INT,
+    quantity INT,
+    unit_price DECIMAL(10,2),
+    FOREIGN KEY (order_id) REFERENCES Orders(order_id),
+    FOREIGN KEY (product_id) REFERENCES Products(product_id)
+);
+
+create table Payments (
+    payment_id INT PRIMARY KEY,
+    order_id INT,
+    amount DECIMAL(10,2),
+    payment_status VARCHAR(20),
+    FOREIGN KEY (order_id) REFERENCES Orders(order_id)
+);
+
+SHOW TABLES;
+
+INSERT INTO Customers VALUES
+(1, 'Arun', 'Kumar', 'Chennai'),
+(2, 'Priya', 'Sharma', 'Bangalore'),
+(3, 'Rahul', 'Verma', 'Chennai'),
+(4, 'Sneha', 'Reddy', 'Mumbai'),
+(5, 'Vikram', 'Singh', 'Bangalore'),
+(6, 'Divya', 'Nair', 'Mumbai'),
+(7, 'Karthik', 'Rajan', 'Chennai'),
+(8, 'Meera', 'Iyer', 'Hyderabad');
+
+INSERT INTO Categories VALUES
+(1, 'Electronics'),
+(2, 'Clothing'),
+(3, 'Books');
+
+INSERT INTO Products VALUES
+(101, 'Laptop', 1),
+(102, 'Mobile', 1),
+(103, 'Headphones', 1),
+(104, 'T-Shirt', 2),
+(105, 'Jeans', 2),
+(106, 'SQL Book', 3),
+(107, 'Python Book', 3);
+
+INSERT INTO Orders VALUES
+(1001, 1, '2026-01-05'),
+(1002, 1, '2026-01-10'),
+(1003, 1, '2026-02-15'),
+(1004, 1, '2026-02-20'),
+(1005, 2, '2026-01-12'),
+(1006, 2, '2026-03-05'),
+(1007, 3, '2026-02-10'),
+(1008, 3, '2026-03-15'),
+(1009, 4, '2026-03-20'),
+(1010, 5, '2026-04-05'),
+(1011, 6, '2026-04-10'),
+(1012, 7, '2026-04-15');
+
+INSERT INTO Order_Items VALUES
+(1, 1001, 101, 1, 50000),
+(2, 1001, 103, 2, 2000),
+(3, 1002, 102, 1, 20000),
+(4, 1002, 104, 3, 800),
+(5, 1003, 101, 1, 50000),
+(6, 1003, 106, 2, 500),
+(7, 1004, 105, 2, 1500),
+(8, 1005, 102, 2, 20000),
+(9, 1005, 107, 1, 600),
+(10, 1006, 103, 1, 2000),
+(11, 1007, 104, 2, 800),
+(12, 1007, 106, 3, 500),
+(13, 1008, 101, 1, 50000),
+(14, 1009, 105, 2, 1500),
+(15, 1010, 107, 2, 600),
+(16, 1011, 102, 1, 20000),
+(17, 1012, 103, 3, 2000);
+
+INSERT INTO Payments VALUES
+(1, 1001, 54000, 'SUCCESS'),
+(2, 1002, 22400, 'SUCCESS'),
+(3, 1003, 51000, 'SUCCESS'),
+(4, 1005, 40600, 'SUCCESS'),
+(5, 1006, 2000, 'PENDING'),
+(6, 1007, 3100, 'SUCCESS'),
+(7, 1008, 50000, 'SUCCESS'),
+(8, 1010, 1200, 'SUCCESS'),
+(9, 1011, 20000, 'SUCCESS');
+
+SELECT * FROM Customers;
+SELECT * FROM Categories;
+SELECT * FROM Products;
+SELECT * FROM Orders;
+SELECT * FROM Order_Items;
+SELECT * FROM Payments;
+
+select p.product_name ,sum(oi.quantity*oi.unit_price) as total from products p join Order_Items oi on(p.product_id=oi.product_id) group by p.product_id,p.product_name order by sum(oi.quantity*oi.unit_price)desc limit 5;
+
+select month(o.order_date) as month,sum(oi.quantity * oi.unit_price) as sales from orders o join Order_items oi on (o.order_id=oi.order_id)group by month(o.order_date) order by month(o.order_date);
+
+select concat(c.first_name,c.last_name) as customerName ,count(o.order_id) from Customers c join Orders o on(c.customer_id=o.customer_id) group by c.customer_id having count(o.order_id) > 3;
+
+select city as city ,Avg(bucket_value) as avg_bucket from
+(select o.order_id,c.city as city,sum(oi.quantity*oi.unit_price)  as bucket_value 
+from Customers c join Orders o on(c.customer_id=o.customer_id) 
+join Order_Items oi on(o.order_id=oi.order_id)
+group by c.city,o.order_id)AS order_summary
+group by city;
+
+select o.order_id from Orders o left join Payments p 
+on(o.order_id=p.order_id) where p.order_id is null;
+
+select c.customer_id,c.first_name from Customers c left join Orders o
+ on(c.customer_id=o.customer_id) where o.customer_id is null;
+ 
+ select c.category_name ,sum(oi.quantity*oi.unit_price) as revenue from Categories c join Products p on(c.category_id=p.category_id)
+ join Order_Items oi on(p.product_id=oi.product_id) group by c.category_name,c.category_id;
+ 
+ -- upper-- 
+ select upper(first_name)  as name from Customers;
+ 
+ -- concat
+ select concat(first_name,' ',last_name) as fullname from Customers;
+ 
+ -- DATEDIFF 
+ select order_id,datediff(curdate(),order_date) as Difference from Orders;
+ 
+ -- dateFormat
+ select date_format(order_date,'%m-%d-%Y') as Date from Orders;
+ 
+ -- round
+ select ROUND(85.678, 2) AS result;
+ 
+ -- COUNT(*), COUNT(column), SUM and AVG
+ 
+select
+    COUNT(*) AS total_orders,
+    COUNT(p.payment_id) AS payment_count,
+    SUM(p.amount) AS total_payment,
+    AVG(p.amount) AS average_payment
+from Orders o
+LEFT JOIN Payments p
+ON o.order_id = p.order_id;
+
+-- where 
+select order_id,month(order_date)  as date from Orders where month(order_date)=1;
+
+-- group by
+select
+    customer_id,
+    COUNT(order_id) AS total_orders
+FROM Orders
+GROUP BY customer_id
+HAVING COUNT(order_id) > 3;
