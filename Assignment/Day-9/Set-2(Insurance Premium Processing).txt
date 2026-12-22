@@ -1,0 +1,254 @@
+CREATE DATABASE insurance_db;
+USE insurance_db;
+
+
+CREATE TABLE customers (
+    customer_id INT PRIMARY KEY,
+    customer_name VARCHAR(50),
+    phone VARCHAR(15)
+);
+
+CREATE TABLE policies (
+    policy_id INT PRIMARY KEY,
+    customer_id INT,
+    premium_amount DECIMAL(10,2),
+    renewal_date DATE,
+    premium_due_date DATE,
+    status VARCHAR(20),
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
+);
+
+CREATE TABLE claims (
+    claim_id INT PRIMARY KEY,
+    policy_id INT,
+    claim_status VARCHAR(20),
+    FOREIGN KEY (policy_id) REFERENCES policies(policy_id)
+);
+
+CREATE TABLE premium_audit (
+    audit_id INT PRIMARY KEY AUTO_INCREMENT,
+    policy_id INT,
+    old_premium DECIMAL(10,2),
+    new_premium DECIMAL(10,2),
+    audit_date DATE
+);
+
+CREATE TABLE policy_log (
+    log_id INT PRIMARY KEY AUTO_INCREMENT,
+    policy_id INT,
+    remarks VARCHAR(100),
+    log_date DATE
+);
+
+
+INSERT INTO customers VALUES
+(1, 'Arun', '9876543210'),
+(2, 'Priya', '9876543211'),
+(3, 'Kumar', '9876543212'),
+(4, 'Divya', '9876543213');
+
+INSERT INTO policies VALUES
+(1, 1, 10000, DATE_ADD(CURDATE(), INTERVAL 20 DAY),
+ DATE_SUB(CURDATE(), INTERVAL 5 DAY), 'ACTIVE'),
+(2, 2, 15000, DATE_ADD(CURDATE(), INTERVAL 10 DAY),
+ DATE_ADD(CURDATE(), INTERVAL 5 DAY), 'ACTIVE'),
+(3, 3, 12000, DATE_ADD(CURDATE(), INTERVAL 40 DAY),
+ DATE_SUB(CURDATE(), INTERVAL 10 DAY), 'ACTIVE'),
+(4, 4, 8000, DATE_ADD(CURDATE(), INTERVAL 15 DAY),
+ DATE_ADD(CURDATE(), INTERVAL 2 DAY), 'INACTIVE');
+
+INSERT INTO claims VALUES
+(1, 1, 'APPROVED'),
+(2, 2, 'PENDING'),
+(3, 3, 'REJECTED');
+
+
+-- Question 1
+
+CREATE VIEW vw_policy_due AS
+SELECT p.policy_id, c.customer_name,
+       p.premium_amount, p.renewal_date
+FROM policies p
+JOIN customers c ON p.customer_id = c.customer_id
+WHERE p.renewal_date BETWEEN CURDATE()
+AND DATE_ADD(CURDATE(), INTERVAL 30 DAY);
+
+SELECT * FROM vw_policy_due;
+
+
+-- Question 2
+
+DELIMITER //
+
+CREATE PROCEDURE sp_renew_policy(
+    IN p_policy_id INT
+)
+BEGIN
+    DECLARE v_status VARCHAR(20);
+    DECLARE v_premium DECIMAL(10,2);
+    DECLARE v_claim INT;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+    END;
+
+    START TRANSACTION;
+
+    SELECT status, premium_amount
+    INTO v_status, v_premium
+    FROM policies
+    WHERE policy_id = p_policy_id;
+
+    IF v_status <> 'ACTIVE' THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Policy is not active';
+    END IF;
+
+    SELECT COUNT(*)
+    INTO v_claim
+    FROM claims
+    WHERE policy_id = p_policy_id
+    AND claim_status = 'PENDING';
+
+    IF v_claim > 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Pending claim exists';
+    END IF;
+
+    UPDATE policies
+    SET premium_amount = v_premium * 1.05,
+        renewal_date = DATE_ADD(renewal_date, INTERVAL 1 YEAR)
+    WHERE policy_id = p_policy_id;
+
+    INSERT INTO premium_audit
+    VALUES (
+        NULL,
+        p_policy_id,
+        v_premium,
+        v_premium * 1.05,
+        CURDATE()
+    );
+
+    COMMIT;
+END //
+
+DELIMITER ;
+
+
+-- Question 3
+
+CALL sp_renew_policy(1);
+
+SELECT * FROM policies;
+SELECT * FROM premium_audit;
+
+
+-- Question 4
+
+DELIMITER //
+
+CREATE FUNCTION fn_premium_with_no_claim_discount(
+    p_premium DECIMAL(10,2),
+    p_claim_count INT
+)
+RETURNS DECIMAL(10,2)
+DETERMINISTIC
+BEGIN
+    IF p_claim_count = 0 THEN
+        RETURN p_premium * 0.90;
+    ELSE
+        RETURN p_premium;
+    END IF;
+END //
+
+DELIMITER ;
+
+
+-- Question 5
+
+SELECT p.policy_id, c.customer_name,
+       fn_premium_with_no_claim_discount(
+           p.premium_amount,
+           (SELECT COUNT(*)
+            FROM claims cl
+            WHERE cl.policy_id = p.policy_id)
+       ) AS final_premium
+FROM policies p
+JOIN customers c ON p.customer_id = c.customer_id;
+
+
+-- Question 6
+
+DELIMITER //
+
+CREATE PROCEDURE sp_lapsed_policies(
+    INOUT p_count INT
+)
+BEGIN
+    DECLARE v_policy_id INT;
+    DECLARE finished INT DEFAULT 0;
+
+    DECLARE policy_cursor CURSOR FOR
+        SELECT policy_id
+        FROM policies
+        WHERE premium_due_date < CURDATE()
+        AND status = 'ACTIVE';
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND
+        SET finished = 1;
+
+    OPEN policy_cursor;
+
+    read_loop: LOOP
+        FETCH policy_cursor INTO v_policy_id;
+
+        IF finished = 1 THEN
+            LEAVE read_loop;
+        END IF;
+
+        UPDATE policies
+        SET status = 'LAPSED'
+        WHERE policy_id = v_policy_id;
+
+        INSERT INTO policy_log
+        VALUES (
+            NULL,
+            v_policy_id,
+            'Policy marked as lapsed',
+            CURDATE()
+        );
+
+        SET p_count = p_count + 1;
+    END LOOP;
+
+    CLOSE policy_cursor;
+END //
+
+DELIMITER ;
+
+
+-- Question 7
+
+SET @total = 0;
+
+CALL sp_lapsed_policies(@total);
+
+SELECT @total AS processed_policies;
+
+SELECT * FROM policies;
+SELECT * FROM policy_log;
+
+
+-- Question 8
+
+UPDATE policies
+SET status = 'LAPSED'
+WHERE premium_due_date < CURDATE()
+AND status = 'ACTIVE';
+
+INSERT INTO policy_log(policy_id, remarks, log_date)
+SELECT policy_id, 'Policy marked as lapsed', CURDATE()
+FROM policies
+WHERE status = 'LAPSED'
+AND premium_due_date < CURDATE();
