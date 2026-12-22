@@ -1,0 +1,184 @@
+-- BANK FUNDS TRANSFER
+
+-- 1. CREATE DATABASE
+CREATE DATABASE bank_db;
+USE bank_db;
+
+-- 2. CREATE TABLES
+
+CREATE TABLE accounts (
+    account_id INT PRIMARY KEY,
+    account_name VARCHAR(50),
+    balance DECIMAL(10,2),
+    status VARCHAR(20)
+) ENGINE = InnoDB;
+
+CREATE TABLE transactions (
+    transaction_id INT PRIMARY KEY,
+    account_id INT,
+    transaction_type VARCHAR(20),
+    amount DECIMAL(10,2),
+    balance_after DECIMAL(10,2),
+    transaction_date DATE,
+    FOREIGN KEY (account_id)
+    REFERENCES accounts(account_id)
+) ENGINE = InnoDB;
+
+-- 3. INSERT VALUES
+
+INSERT INTO accounts VALUES
+(101, 'Keerthi', 12000, 'Active'),
+(102, 'Priya', 5500, 'Active'),
+(103, 'Arun', 3000, 'Inactive'),
+(104, 'Rahul', 8000, 'Active');
+
+INSERT INTO transactions VALUES
+(1, 101, 'Credit', 2000, 12000, '2026-12-01'),
+(2, 101, 'Debit', 1000, 11000, '2026-12-05'),
+(3, 101, 'Credit', 1500, 12500, '2026-12-10'),
+(4, 101, 'Debit', 500, 12000, '2026-12-15'),
+(5, 102, 'Credit', 1000, 6500, '2026-12-02'),
+(6, 102, 'Debit', 1000, 5500, '2026-12-08');
+
+SELECT * FROM accounts;
+SELECT * FROM transactions;
+
+
+-- QUESTION 1: FUND TRANSFER
+
+START TRANSACTION;
+
+SELECT * FROM accounts
+WHERE account_id IN (101,102)
+FOR UPDATE;
+
+UPDATE accounts
+SET balance = balance - 2000
+WHERE account_id = 101
+AND balance >= 2000
+AND status = 'Active';
+
+UPDATE accounts
+SET balance = balance + 2000
+WHERE account_id = 102
+AND status = 'Active';
+
+COMMIT;
+
+SELECT * FROM accounts;
+
+
+-- QUESTION 2: ROLLBACK
+
+START TRANSACTION;
+
+UPDATE accounts
+SET balance = balance - 1000
+WHERE account_id = 101;
+
+ROLLBACK;
+
+SELECT * FROM accounts;
+
+
+-- QUESTION 3: SAVEPOINT
+
+START TRANSACTION;
+
+UPDATE accounts
+SET balance = balance - 1000
+WHERE account_id = 101;
+
+UPDATE accounts
+SET balance = balance + 1000
+WHERE account_id = 102;
+
+SAVEPOINT transfer_done;
+
+UPDATE accounts
+SET balance = balance - 100
+WHERE account_id = 101;
+
+ROLLBACK TO SAVEPOINT transfer_done;
+
+COMMIT;
+
+SELECT * FROM accounts;
+
+
+-- QUESTION 4: CTE, ROW_NUMBER AND LAG
+
+WITH monthly_statement AS (
+    SELECT *
+    FROM transactions
+    WHERE MONTH(transaction_date) = 12
+)
+
+SELECT
+    transaction_id,
+    account_id,
+    transaction_type,
+    amount,
+    balance_after,
+
+    ROW_NUMBER() OVER (
+        PARTITION BY account_id
+        ORDER BY transaction_date
+    ) AS row_num,
+
+    LAG(balance_after) OVER (
+        PARTITION BY account_id
+        ORDER BY transaction_date
+    ) AS previous_balance
+
+FROM monthly_statement;
+
+
+-- QUESTION 5: AUTOCOMMIT
+
+SET autocommit = 1;
+
+UPDATE accounts
+SET balance = balance + 500
+WHERE account_id = 101;
+
+SELECT * FROM accounts;
+
+
+-- AUTOCOMMIT OFF
+
+SET autocommit = 0;
+
+UPDATE accounts
+SET balance = balance + 500
+WHERE account_id = 101;
+
+ROLLBACK;
+
+SET autocommit = 1;
+
+SELECT * FROM accounts;
+
+
+-- ISOLATION LEVELS
+
+SET SESSION TRANSACTION ISOLATION LEVEL
+READ COMMITTED;
+
+START TRANSACTION;
+
+SELECT balance
+FROM accounts
+WHERE account_id = 101;
+
+COMMIT;
+
+SET SESSION TRANSACTION ISOLATION LEVEL
+REPEATABLE READ;
+START TRANSACTION;
+
+SELECT balance
+FROM accounts
+WHERE account_id = 101;
+
+COMMIT;
