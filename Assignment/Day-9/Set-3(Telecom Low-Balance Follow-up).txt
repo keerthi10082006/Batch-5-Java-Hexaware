@@ -1,0 +1,185 @@
+CREATE DATABASE telecom_db;
+USE telecom_db;
+
+CREATE TABLE subscribers (
+    subscriber_id INT PRIMARY KEY,
+    subscriber_name VARCHAR(50),
+    phone VARCHAR(15),
+    subscriber_type VARCHAR(20),
+    balance DECIMAL(10,2),
+    validity_date DATE
+);
+
+CREATE TABLE recharges (
+    recharge_id INT PRIMARY KEY,
+    subscriber_id INT,
+    amount DECIMAL(10,2),
+    recharge_date DATE
+);
+
+CREATE TABLE notifications (
+    notification_id INT PRIMARY KEY AUTO_INCREMENT,
+    subscriber_id INT,
+    message VARCHAR(100)
+);
+
+INSERT INTO subscribers VALUES
+(1, 'Arun', '9876543210', 'PREPAID', 30, '2027-01-10'),
+(2, 'Priya', '9876543211', 'PREPAID', 40, '2027-01-15'),
+(3, 'Kumar', '9876543212', 'POSTPAID', 100, '2027-02-10'),
+(4, 'Divya', '9876543213', 'PREPAID', 20, '2026-12-25'),
+(5, 'Ravi', '9876543214', 'PREPAID', 80, '2027-02-15');
+
+INSERT INTO recharges VALUES
+(1, 1, 100, CURDATE()),
+(2, 2, 200, CURDATE());
+
+
+-- Question 1
+
+CREATE VIEW vw_prepaid_subscribers AS
+SELECT subscriber_id, subscriber_name, balance
+FROM subscribers
+WHERE subscriber_type = 'PREPAID';
+
+SELECT * FROM vw_prepaid_subscribers;
+
+
+-- Question 2
+
+CREATE VIEW vw_recharge_summary AS
+SELECT subscriber_id, COUNT(*) AS total_recharges,
+SUM(amount) AS total_amount
+FROM recharges
+GROUP BY subscriber_id;
+
+SELECT * FROM vw_recharge_summary;
+
+
+-- Question 3
+
+DELIMITER //
+
+CREATE PROCEDURE sp_recharge(
+    IN p_id INT,
+    IN p_amount DECIMAL(10,2),
+    OUT p_balance DECIMAL(10,2)
+)
+BEGIN
+    UPDATE subscribers
+    SET balance = balance + p_amount
+    WHERE subscriber_id = p_id
+    AND subscriber_type = 'PREPAID'
+    AND p_amount > 0;
+
+    INSERT INTO recharges
+    VALUES (NULL, p_id, p_amount, CURDATE());
+
+    SELECT balance INTO p_balance
+    FROM subscribers
+    WHERE subscriber_id = p_id;
+END //
+
+DELIMITER ;
+
+
+-- Question 4
+
+CALL sp_recharge(1, 100, @new_balance);
+
+SELECT @new_balance;
+
+
+-- Question 5
+
+DELIMITER //
+
+CREATE FUNCTION fn_validity_days_left(p_date DATE)
+RETURNS INT
+DETERMINISTIC
+BEGIN
+    RETURN DATEDIFF(p_date, CURDATE());
+END //
+
+DELIMITER ;
+
+
+-- Question 6
+
+SELECT subscriber_name,
+fn_validity_days_left(validity_date) AS days_left
+FROM subscribers;
+
+
+-- Question 7
+
+DELIMITER //
+
+CREATE PROCEDURE sp_low_balance()
+BEGIN
+    DECLARE v_id INT;
+    DECLARE finished INT DEFAULT 0;
+
+    DECLARE cur CURSOR FOR
+    SELECT subscriber_id
+    FROM subscribers
+    WHERE subscriber_type = 'PREPAID'
+    AND balance < 50;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND
+    SET finished = 1;
+
+    OPEN cur;
+
+    read_loop: LOOP
+        FETCH cur INTO v_id;
+
+        IF finished = 1 THEN
+            LEAVE read_loop;
+        END IF;
+
+        INSERT INTO notifications
+        (subscriber_id, message)
+        VALUES (v_id, 'Low balance alert');
+
+    END LOOP;
+
+    CLOSE cur;
+END //
+
+DELIMITER ;
+
+
+-- Question 8
+
+CALL sp_low_balance();
+
+SELECT * FROM notifications;
+
+
+-- Question 9
+
+INSERT INTO notifications (subscriber_id, message)
+SELECT subscriber_id, 'Low balance alert'
+FROM subscribers
+WHERE subscriber_type = 'PREPAID'
+AND balance < 50;
+
+
+-- Question 10
+
+DELIMITER //
+
+CREATE PROCEDURE sp_check_recharge(IN p_amount DECIMAL(10,2))
+BEGIN
+    IF p_amount <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Invalid recharge amount';
+    ELSE
+        SELECT 'Recharge amount is valid' AS message;
+    END IF;
+END //
+
+DELIMITER ;
+
+CALL sp_check_recharge(-100);
