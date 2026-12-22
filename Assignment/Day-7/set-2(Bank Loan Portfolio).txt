@@ -1,0 +1,208 @@
+CREATE DATABASE bank_db;
+USE bank_db;
+
+CREATE TABLE branches (
+    branch_id INT PRIMARY KEY,
+    branch_name VARCHAR(50),
+    city VARCHAR(50)
+);
+
+CREATE TABLE customers (
+    customer_id INT PRIMARY KEY,
+    customer_name VARCHAR(50),
+    phone VARCHAR(15)
+);
+
+CREATE TABLE loans (
+    loan_id INT PRIMARY KEY,
+    customer_id INT,
+    branch_id INT,
+    loan_amount DECIMAL(10,2),
+    loan_date DATE,
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
+    FOREIGN KEY (branch_id) REFERENCES branches(branch_id)
+);
+
+CREATE TABLE repayments (
+    repayment_id INT PRIMARY KEY,
+    loan_id INT,
+    repayment_date DATE,
+    amount DECIMAL(10,2),
+    FOREIGN KEY (loan_id) REFERENCES loans(loan_id)
+);
+
+CREATE TABLE guarantors (
+    guarantor_id INT PRIMARY KEY,
+    loan_id INT,
+    customer_id INT,
+    FOREIGN KEY (loan_id) REFERENCES loans(loan_id)
+);
+
+INSERT INTO branches VALUES
+(1, 'Salem Branch', 'Salem'),
+(2, 'Chennai Branch', 'Chennai'),
+(3, 'Coimbatore Branch', 'Coimbatore'),
+(4, 'Erode Branch', 'Erode');
+
+INSERT INTO customers VALUES
+(101, 'Arun', '9876543210'),
+(102, 'Priya', '9876543211'),
+(103, 'Kumar', '9876543212'),
+(104, 'Divya', '9876543213'),
+(105, 'Ravi', '9876543214');
+
+INSERT INTO loans VALUES
+(201, 101, 1, 500000, '2025-01-10'),
+(202, 102, 2, 300000, '2025-02-15'),
+(203, 103, 1, 450000, '2025-03-20'),
+(204, 101, 2, 250000, '2025-04-05'),
+(205, 104, 3, 600000, '2025-05-12');
+
+INSERT INTO repayments VALUES
+(301, 201, '2026-10-10', 10000),
+(302, 201, '2026-11-10', 10000),
+(303, 202, '2026-12-01', 15000),
+(304, 203, '2026-09-15', 12000),
+(305, 204, '2026-11-20', 8000);
+
+INSERT INTO guarantors VALUES
+(401, 201, 102),
+(402, 202, 101),
+(403, 203, 104),
+(404, 204, 103);
+
+
+-- Question 1: 
+
+SELECT l.loan_id, c.customer_name, b.branch_name, l.loan_amount
+FROM loans l
+JOIN customers c ON l.customer_id = c.customer_id
+JOIN branches b ON l.branch_id = b.branch_id;
+
+
+-- Question 2:
+
+SELECT l.loan_id, c.customer_name, l.loan_amount
+FROM loans l
+JOIN customers c ON l.customer_id = c.customer_id
+LEFT JOIN repayments r ON l.loan_id = r.loan_id
+GROUP BY l.loan_id, c.customer_name, l.loan_amount
+HAVING COUNT(r.repayment_id) < 3;
+
+
+-- Question 3:
+
+SELECT c.customer_id, c.customer_name
+FROM customers c
+JOIN loans l ON c.customer_id = l.customer_id
+GROUP BY c.customer_id, c.customer_name
+HAVING COUNT(DISTINCT l.branch_id) > 1;
+
+
+-- Question 4: 
+
+SELECT DISTINCT c.customer_id, c.customer_name
+FROM customers c
+JOIN guarantors g ON c.customer_id = g.customer_id
+JOIN loans l ON c.customer_id = l.customer_id;
+
+
+-- Question 5: 
+
+SELECT b.branch_id, b.branch_name
+FROM branches b
+LEFT JOIN loans l ON b.branch_id = l.branch_id
+WHERE l.loan_id IS NULL;
+
+
+-- Question 6:
+
+SELECT c.customer_name, SUM(l.loan_amount) AS total_loan
+FROM customers c
+JOIN loans l ON c.customer_id = l.customer_id
+GROUP BY c.customer_id, c.customer_name;
+
+
+-- Question 7: 
+
+SELECT l.loan_id, l.loan_amount, r.repayment_date, r.amount
+FROM loans l
+LEFT JOIN repayments r ON l.loan_id = r.loan_id;
+
+
+-- Question 8: 
+
+SELECT DISTINCT c.customer_id, c.customer_name
+FROM customers c
+JOIN loans l ON c.customer_id = l.customer_id
+LEFT JOIN repayments r ON l.loan_id = r.loan_id
+WHERE r.repayment_id IS NULL;
+
+
+-- Question 9:
+
+SELECT b.branch_name, COUNT(l.loan_id) AS total_loans
+FROM branches b
+LEFT JOIN loans l ON b.branch_id = l.branch_id
+GROUP BY b.branch_id, b.branch_name;
+
+
+-- Question 10: 
+
+SELECT c.customer_name AS borrower,
+       l.loan_amount,
+       g_customer.customer_name AS guarantor
+FROM loans l
+JOIN customers c ON l.customer_id = c.customer_id
+JOIN guarantors g ON l.loan_id = g.loan_id
+JOIN customers g_customer ON g.customer_id = g_customer.customer_id;
+
+
+-- Question 11: 
+
+SELECT c.customer_name, SUM(l.loan_amount) AS total_loan
+FROM customers c
+JOIN loans l ON c.customer_id = l.customer_id
+GROUP BY c.customer_id, c.customer_name, l.branch_id
+HAVING SUM(l.loan_amount) >
+(
+    SELECT AVG(loan_amount)
+    FROM loans
+    WHERE branch_id = l.branch_id
+);
+
+
+-- Question 12: 
+
+SELECT c.customer_id, c.customer_name
+FROM customers c
+WHERE EXISTS (
+    SELECT 1
+    FROM loans l
+    WHERE l.customer_id = c.customer_id
+)
+AND NOT EXISTS (
+    SELECT 1
+    FROM loans l
+    JOIN repayments r ON l.loan_id = r.loan_id
+    WHERE l.customer_id = c.customer_id
+    AND r.repayment_date >= CURDATE() - INTERVAL 60 DAY
+);
+
+-- Question 13: 
+
+SELECT b.branch_id, b.branch_name
+FROM branches b
+WHERE (
+    SELECT MAX(l.loan_amount)
+    FROM loans l
+    WHERE l.branch_id = b.branch_id
+) >
+(
+    SELECT AVG(branch_max)
+    FROM (
+        SELECT MAX(loan_amount) AS branch_max
+        FROM loans
+        GROUP BY branch_id
+    ) AS branch_values
+);
