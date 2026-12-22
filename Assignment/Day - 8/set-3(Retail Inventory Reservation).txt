@@ -1,0 +1,238 @@
+-- RETAIL INVENTORY RESERVATION
+
+CREATE DATABASE retail_db;
+USE retail_db;
+
+-- CREATE TABLES
+CREATE TABLE categories (
+    category_id INT PRIMARY KEY,
+    category_name VARCHAR(50)
+);
+
+CREATE TABLE products (
+    product_id INT PRIMARY KEY,
+    product_name VARCHAR(50),
+    category_id INT,
+    stock INT,
+    price DECIMAL(10,2),
+    FOREIGN KEY (category_id)
+    REFERENCES categories(category_id)
+);
+
+CREATE TABLE orders (
+    order_id INT PRIMARY KEY,
+    customer_name VARCHAR(50),
+    order_date DATE,
+    total_amount DECIMAL(10,2),
+    payment_status VARCHAR(20)
+);
+
+CREATE TABLE order_items (
+    item_id INT PRIMARY KEY,
+    order_id INT,
+    product_id INT,
+    quantity INT,
+    price DECIMAL(10,2),
+    FOREIGN KEY (order_id)
+    REFERENCES orders(order_id),
+    FOREIGN KEY (product_id)
+    REFERENCES products(product_id)
+);
+
+-- INSERT VALUES
+
+INSERT INTO categories VALUES
+(1, 'Electronics'),
+(2, 'Clothing'),
+(3, 'Books');
+
+INSERT INTO products VALUES
+(101, 'Laptop', 1, 20, 50000),
+(102, 'Mobile', 1, 30, 20000),
+(103, 'Headphones', 1, 5, 2000),
+(104, 'Shirt', 2, 40, 1000),
+(105, 'Jeans', 2, 10, 1500),
+(106, 'Jacket', 2, 5, 2500),
+(107, 'Python Book', 3, 50, 500),
+(108, 'Java Book', 3, 20, 600),
+(109, 'SQL Book', 3, 10, 400);
+
+INSERT INTO orders VALUES
+(1, 'Keerthi', '2026-10-01', 52000, 'Paid'),
+(2, 'Priya', '2026-10-15', 20000, 'Paid'),
+(3, 'Arun', '2026-11-05', 3000, 'Paid'),
+(4, 'Rahul', '2026-11-20', 1500, 'Paid'),
+(5, 'Divya', '2026-12-01', 1000, 'Paid'),
+(6, 'Kaviya', '2026-12-10', 2500, 'Paid');
+
+INSERT INTO order_items VALUES
+(1, 1, 101, 1, 50000),
+(2, 1, 103, 1, 2000),
+(3, 2, 102, 1, 20000),
+(4, 3, 104, 2, 1000),
+(5, 3, 105, 1, 1000),
+(6, 4, 108, 2, 600),
+(7, 4, 109, 1, 300),
+(8, 5, 107, 2, 500),
+(9, 6, 103, 1, 2000),
+(10, 6, 108, 1, 500);
+
+SELECT * FROM categories;
+SELECT * FROM products;
+SELECT * FROM orders;
+SELECT * FROM order_items;
+
+
+-- QUESTION 1: STOCK RESERVATION TRANSACTION
+
+START TRANSACTION;
+
+UPDATE products
+SET stock = stock - 2
+WHERE product_id = 101
+AND stock >= 2;
+
+INSERT INTO orders VALUES
+(7, 'Manoj', '2026-12-22', 100000, 'Paid');
+
+INSERT INTO order_items VALUES
+(11, 7, 101, 2, 50000);
+
+COMMIT;
+
+
+-- DEMONSTRATE ROLLBACK FOR INSUFFICIENT STOCK
+
+START TRANSACTION;
+
+UPDATE products
+SET stock = stock - 100
+WHERE product_id = 103
+AND stock >= 100;
+
+ROLLBACK;
+
+SELECT * FROM products;
+
+
+-- QUESTION 2: CORRELATED SUBQUERY
+-- PRODUCTS BELOW AVERAGE STOCK IN THEIR CATEGORY
+
+SELECT
+    product_id,
+    product_name,
+    category_id,
+    stock
+FROM products p
+WHERE stock < (
+    SELECT AVG(stock)
+    FROM products
+    WHERE category_id = p.category_id
+);
+
+
+-- QUESTION 3: CTE AND ROW_NUMBER
+-- TOP THREE PRODUCTS BY SALES IN EACH CATEGORY
+
+WITH product_sales AS (
+    SELECT
+        p.product_id,
+        p.product_name,
+        p.category_id,
+        SUM(oi.quantity) AS total_sales
+    FROM products p
+    JOIN order_items oi
+    ON p.product_id = oi.product_id
+    GROUP BY
+        p.product_id,
+        p.product_name,
+        p.category_id
+),
+
+ranked_products AS (
+    SELECT
+        product_id,
+        product_name,
+        category_id,
+        total_sales,
+
+        ROW_NUMBER() OVER (
+            PARTITION BY category_id
+            ORDER BY total_sales DESC
+        ) AS sales_rank
+
+    FROM product_sales
+)
+
+SELECT *
+FROM ranked_products
+WHERE sales_rank <= 3;
+
+
+-- QUESTION 4: LEAD AND LAG
+-- MONTH-ON-MONTH SALES REPORT
+
+WITH monthly_sales AS (
+    SELECT
+        oi.product_id,
+        p.product_name,
+        MONTH(o.order_date) AS sales_month,
+        SUM(oi.quantity) AS total_sales
+    FROM orders o
+    JOIN order_items oi
+    ON o.order_id = oi.order_id
+    JOIN products p
+    ON oi.product_id = p.product_id
+    WHERE o.payment_status = 'Paid'
+    GROUP BY
+        oi.product_id,
+        p.product_name,
+        MONTH(o.order_date)
+)
+
+SELECT
+    product_id,
+    product_name,
+    sales_month,
+    total_sales,
+
+    LAG(total_sales) OVER (
+        PARTITION BY product_id
+        ORDER BY sales_month
+    ) AS previous_month_sales,
+
+    LEAD(total_sales) OVER (
+        PARTITION BY product_id
+        ORDER BY sales_month
+    ) AS next_month_sales
+
+FROM monthly_sales;
+
+-- QUESTION 5: ACID PROPERTIES
+
+-- ATOMICITY
+START TRANSACTION;
+
+UPDATE products
+SET stock = stock - 1
+WHERE product_id = 101;
+
+INSERT INTO orders VALUES
+(8, 'Anu', '2026-12-22', 50000, 'Paid');
+
+ROLLBACK;
+
+-- CONSISTENCY
+SELECT * FROM products
+WHERE stock < 0;
+
+-- ISOLATION
+START TRANSACTION;
+
+SELECT * FROM products
+WHERE product_id = 101
+FOR UPDATE;
+COMMIT;
+
+-- DURABILITY
+SELECT * FROM orders;
