@@ -1,0 +1,265 @@
+CREATE DATABASE retail_order_db;
+USE retail_order_db;
+
+
+CREATE TABLE products (
+    product_id INT PRIMARY KEY,
+    product_name VARCHAR(50),
+    price DECIMAL(10,2),
+    cost_price DECIMAL(10,2),
+    supplier VARCHAR(50),
+    stock INT
+);
+
+CREATE TABLE customers (
+    customer_id INT PRIMARY KEY,
+    customer_name VARCHAR(50)
+);
+
+CREATE TABLE orders (
+    order_id INT PRIMARY KEY AUTO_INCREMENT,
+    customer_id INT,
+    order_date DATE,
+    status VARCHAR(20)
+);
+
+CREATE TABLE order_items (
+    item_id INT PRIMARY KEY AUTO_INCREMENT,
+    order_id INT,
+    product_id INT,
+    quantity INT,
+    price DECIMAL(10,2)
+);
+
+CREATE TABLE followups (
+    followup_id INT PRIMARY KEY AUTO_INCREMENT,
+    order_id INT,
+    followup_date DATE,
+    remarks VARCHAR(100)
+);
+
+
+INSERT INTO products VALUES
+(1, 'Laptop', 50000, 40000, 'ABC Suppliers', 5),
+(2, 'Mobile', 20000, 15000, 'XYZ Suppliers', 20),
+(3, 'Keyboard', 1500, 1000, 'Tech Suppliers', 8),
+(4, 'Mouse', 800, 500, 'ABC Suppliers', 30);
+
+INSERT INTO customers VALUES
+(1, 'Arun'),
+(2, 'Priya'),
+(3, 'Kumar'),
+(4, 'Divya');
+
+INSERT INTO orders VALUES
+(1, 1, '2026-12-10', 'PENDING'),
+(2, 2, '2026-12-20', 'COMPLETED'),
+(3, 3, '2026-12-15', 'PENDING');
+
+INSERT INTO order_items VALUES
+(1, 1, 1, 1, 50000),
+(2, 2, 2, 2, 20000),
+(3, 3, 3, 2, 1500);
+
+
+-- Question 1
+
+CREATE VIEW vw_order_summary AS
+SELECT p.product_id, p.product_name,
+       p.price, p.stock
+FROM products p;
+
+
+-- Question 2
+
+CREATE VIEW vw_low_stock AS
+SELECT product_id, product_name, price, stock
+FROM products
+WHERE stock < 10
+WITH CHECK OPTION;
+
+SELECT * FROM vw_order_summary;
+
+SELECT * FROM vw_low_stock;
+
+
+-- Question 3
+
+UPDATE vw_low_stock
+SET stock = 9
+WHERE product_id = 1;
+
+
+-- Question 4
+
+DELIMITER //
+
+CREATE PROCEDURE sp_place_order(
+    IN p_customer_id INT,
+    IN p_product_id INT,
+    IN p_quantity INT,
+    OUT p_order_id INT
+)
+BEGIN
+    DECLARE v_stock INT;
+    DECLARE v_price DECIMAL(10,2);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+    END;
+
+    START TRANSACTION;
+
+    SELECT stock, price
+    INTO v_stock, v_price
+    FROM products
+    WHERE product_id = p_product_id
+    FOR UPDATE;
+
+    IF v_stock < p_quantity THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Insufficient stock';
+    END IF;
+
+    INSERT INTO orders(customer_id, order_date, status)
+    VALUES(p_customer_id, CURDATE(), 'PENDING');
+
+    SET p_order_id = LAST_INSERT_ID();
+
+    INSERT INTO order_items(order_id, product_id, quantity, price)
+    VALUES(p_order_id, p_product_id, p_quantity, v_price);
+
+    UPDATE products
+    SET stock = stock - p_quantity
+    WHERE product_id = p_product_id;
+
+    COMMIT;
+END //
+
+DELIMITER ;
+
+
+-- Question 5
+
+CALL sp_place_order(1, 2, 2, @order_no);
+
+SELECT @order_no;
+
+
+-- Question 6
+
+DELIMITER //
+
+CREATE FUNCTION fn_order_total_with_tax(
+    p_price DECIMAL(10,2),
+    p_quantity INT
+)
+RETURNS DECIMAL(10,2)
+DETERMINISTIC
+BEGIN
+    RETURN (p_price * p_quantity) * 1.18;
+END //
+
+DELIMITER ;
+
+
+-- Question 7
+
+SELECT order_id,
+       fn_order_total_with_tax(price, quantity) AS total_with_tax
+FROM order_items;
+
+
+-- Question 8
+
+CREATE TABLE followup_log (
+    log_id INT PRIMARY KEY AUTO_INCREMENT,
+    order_id INT,
+    remarks VARCHAR(100)
+);
+
+
+-- Question 9
+
+DELIMITER //
+
+CREATE PROCEDURE sp_pending_followup()
+BEGIN
+    DECLARE v_order_id INT;
+    DECLARE finished INT DEFAULT 0;
+
+    DECLARE order_cursor CURSOR FOR
+        SELECT order_id
+        FROM orders
+        WHERE status = 'PENDING'
+        AND order_date < CURDATE() - INTERVAL 3 DAY;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND
+        SET finished = 1;
+
+    OPEN order_cursor;
+
+    read_loop: LOOP
+        FETCH order_cursor INTO v_order_id;
+
+        IF finished = 1 THEN
+            LEAVE read_loop;
+        END IF;
+
+        INSERT INTO followup_log(order_id, remarks)
+        VALUES(v_order_id, 'Follow-up required');
+    END LOOP;
+
+    CLOSE order_cursor;
+END //
+
+DELIMITER ;
+
+
+-- Question 10
+-- Call cursor procedure.
+
+CALL sp_pending_followup();
+
+SELECT * FROM followup_log;
+
+
+-- Question 11
+
+INSERT INTO followups(order_id, followup_date, remarks)
+SELECT order_id, CURDATE(), 'Follow-up required'
+FROM orders
+WHERE status = 'PENDING'
+AND order_date < CURDATE() - INTERVAL 3 DAY;
+
+
+-- Question 12
+
+DELIMITER //
+
+CREATE PROCEDURE sp_check_stock(
+    IN p_product_id INT,
+    IN p_quantity INT
+)
+BEGIN
+    DECLARE v_stock INT;
+
+    SELECT stock INTO v_stock
+    FROM products
+    WHERE product_id = p_product_id;
+
+    IF v_stock < p_quantity THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Insufficient stock';
+    ELSE
+        SELECT 'Stock available' AS message;
+    END IF;
+END //
+
+DELIMITER ;
+
+
+-- Question 13
+
+CALL sp_check_stock(1, 100);
