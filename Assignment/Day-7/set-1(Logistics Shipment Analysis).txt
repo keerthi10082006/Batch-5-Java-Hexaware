@@ -1,0 +1,328 @@
+CREATE DATABASE logistics_db;
+USE logistics_db;
+
+CREATE TABLE hubs (
+    hub_id INT PRIMARY KEY,
+    hub_name VARCHAR(50),
+    city VARCHAR(50)
+);
+
+CREATE TABLE carriers (
+    carrier_id INT PRIMARY KEY,
+    carrier_name VARCHAR(50)
+);
+
+CREATE TABLE customers (
+    customer_id INT PRIMARY KEY,
+    customer_name VARCHAR(50),
+    city VARCHAR(50)
+);
+
+CREATE TABLE employees (
+    employee_id INT PRIMARY KEY,
+    employee_name VARCHAR(50),
+    supervisor_id INT,
+    FOREIGN KEY (supervisor_id)
+    REFERENCES employees(employee_id)
+);
+
+CREATE TABLE shipments (
+    shipment_id INT PRIMARY KEY,
+    customer_id INT,
+    carrier_id INT,
+    origin_hub_id INT,
+    destination_hub_id INT,
+    employee_id INT,
+    shipping_cost DECIMAL(10,2),
+    shipment_date DATE,
+    promised_date DATE,
+    delivered_date DATE,
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
+    FOREIGN KEY (carrier_id) REFERENCES carriers(carrier_id),
+    FOREIGN KEY (origin_hub_id) REFERENCES hubs(hub_id),
+    FOREIGN KEY (destination_hub_id) REFERENCES hubs(hub_id),
+    FOREIGN KEY (employee_id) REFERENCES employees(employee_id)
+);
+
+CREATE TABLE delivery_events (
+    event_id INT PRIMARY KEY,
+    shipment_id INT,
+    event_status VARCHAR(50),
+    event_date DATE,
+    FOREIGN KEY (shipment_id) REFERENCES shipments(shipment_id)
+);
+
+INSERT INTO hubs VALUES
+(1, 'Chennai Hub', 'Chennai'),
+(2, 'Bangalore Hub', 'Bangalore'),
+(3, 'Coimbatore Hub', 'Coimbatore'),
+(4, 'Salem Hub', 'Salem');
+
+INSERT INTO carriers VALUES
+(1, 'Blue Dart'),
+(2, 'DTDC'),
+(3, 'Delhivery');
+
+INSERT INTO customers VALUES
+(1, 'Keerthi', 'Chennai'),
+(2, 'Priya', 'Bangalore'),
+(3, 'Arun', 'Coimbatore'),
+(4, 'Rahul', 'Salem'),
+(5, 'Divya', 'Chennai');
+
+INSERT INTO employees VALUES
+(101, 'Ravi', NULL),
+(102, 'Kumar', 101),
+(103, 'Suresh', 101),
+(104, 'Manoj', 102),
+(105, 'Anu', 102);
+
+INSERT INTO shipments VALUES
+(1, 1, 1, 1, 2, 102, 500, '2026-12-01', '2026-12-03', '2026-12-06'),
+(2, 1, 2, 2, 3, 103, 700, '2026-12-02', '2026-12-04', '2026-12-04'),
+(3, 1, 1, 3, 4, 104, 600, '2026-12-03', '2026-12-05', '2026-12-09'),
+(4, 2, 2, 1, 3, 105, 800, '2026-12-04', '2026-12-06', '2026-12-08'),
+(5, 3, 3, 2, 1, 102, 400, '2026-12-05', '2026-12-07', '2026-12-07'),
+(6, 4, 1, 3, 2, 103, 900, '2026-12-06', '2026-12-08', '2026-12-12'),
+(7, 5, 3, 1, 2, 104, 300, '2026-12-07', '2026-12-09', '2026-12-09'),
+(8, 2, 2, 2, 4, 105, 650, '2026-12-08', '2026-12-10', '2026-12-13');
+
+INSERT INTO delivery_events VALUES
+(1, 1, 'Picked Up', '2026-12-01'),
+(2, 1, 'In Transit', '2026-12-03'),
+(3, 1, 'Delivered', '2026-12-06'),
+(4, 2, 'Delivered', '2026-12-04'),
+(5, 3, 'Delivered', '2026-12-09'),
+(6, 4, 'Delivered', '2026-12-08'),
+(7, 5, 'Delivered', '2026-12-07'),
+(8, 6, 'Delivered', '2026-12-12');
+
+SELECT * FROM hubs;
+SELECT * FROM carriers;
+SELECT * FROM customers;
+SELECT * FROM employees;
+SELECT * FROM shipments;
+SELECT * FROM delivery_events;
+
+-- Question 1
+
+SELECT
+    s.shipment_id,
+    c.customer_name,
+    ca.carrier_name,
+    s.shipping_cost
+FROM shipments s
+INNER JOIN customers c
+ON s.customer_id = c.customer_id
+INNER JOIN carriers ca
+ON s.carrier_id = ca.carrier_id;
+
+-- Question 2
+
+SELECT
+    s.shipment_id,
+    ca.carrier_name,
+    s.promised_date,
+    s.delivered_date
+FROM shipments s
+INNER JOIN carriers ca
+ON s.carrier_id = ca.carrier_id
+WHERE DATEDIFF(s.delivered_date, s.promised_date) > 2;
+
+-- Question 3
+
+SELECT
+    c.customer_id,
+    c.customer_name,
+    s.shipment_id
+FROM customers c
+LEFT JOIN shipments s
+ON c.customer_id = s.customer_id;
+
+-- Question 4
+
+SELECT
+    h.hub_id,
+    h.hub_name,
+    s.shipment_id
+FROM shipments s
+RIGHT JOIN hubs h
+ON s.origin_hub_id = h.hub_id;
+
+-- Question 5
+
+SELECT
+    h.hub_id,
+    h.hub_name
+FROM hubs h
+LEFT JOIN shipments s
+ON h.hub_id = s.origin_hub_id
+WHERE s.shipment_id IS NULL;
+
+-- Question 6
+
+SELECT
+    e.employee_name AS employee,
+    m.employee_name AS supervisor
+FROM employees e
+LEFT JOIN employees m
+ON e.supervisor_id = m.employee_id;
+
+-- Question 7
+
+SELECT
+    s.shipment_id,
+    h1.hub_name AS origin_hub,
+    h2.hub_name AS destination_hub
+FROM shipments s
+INNER JOIN hubs h1
+ON s.origin_hub_id = h1.hub_id
+INNER JOIN hubs h2
+ON s.destination_hub_id = h2.hub_id;
+
+-- Question 8
+
+SELECT
+    s.shipment_id,
+    d.event_status,
+    d.event_date
+FROM shipments s
+LEFT JOIN delivery_events d
+ON s.shipment_id = d.shipment_id;
+
+-- Question 9
+
+SELECT
+    ca.carrier_name,
+    COUNT(s.shipment_id) AS total_shipments
+FROM carriers ca
+LEFT JOIN shipments s
+ON ca.carrier_id = s.carrier_id
+GROUP BY ca.carrier_id, ca.carrier_name;
+
+-- Question 10
+
+SELECT
+    c.customer_name,
+    ca.carrier_name,
+    h1.hub_name AS origin_hub,
+    h2.hub_name AS destination_hub
+FROM shipments s
+INNER JOIN customers c
+ON s.customer_id = c.customer_id
+INNER JOIN carriers ca
+ON s.carrier_id = ca.carrier_id
+INNER JOIN hubs h1
+ON s.origin_hub_id = h1.hub_id
+INNER JOIN hubs h2
+ON s.destination_hub_id = h2.hub_id;
+
+-- Question 11 (a)
+
+SELECT
+    c.customer_id,
+    c.customer_name
+FROM customers c
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM hubs h
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM shipments s
+        WHERE s.customer_id = c.customer_id
+        AND s.destination_hub_id = h.hub_id
+    )
+);
+
+-- Question 11 (b)
+
+SELECT customer_name
+FROM customers
+WHERE customer_id IN (
+    SELECT customer_id
+    FROM shipments
+    WHERE destination_hub_id = 2
+);
+
+-- Question 11 (c)
+
+SELECT ca.carrier_name
+FROM carriers ca
+WHERE EXISTS (
+    SELECT 1
+    FROM shipments s
+    WHERE s.carrier_id = ca.carrier_id
+    GROUP BY s.carrier_id
+    HAVING AVG(DATEDIFF(s.delivered_date, s.promised_date)) > (
+        SELECT AVG(DATEDIFF(delivered_date, promised_date))
+        FROM shipments
+        WHERE delivered_date IS NOT NULL
+    )
+);
+
+-- Question 11 (d)
+
+SELECT ca.carrier_name
+FROM carriers ca
+WHERE (
+    SELECT AVG(DATEDIFF(s.delivered_date, s.promised_date))
+    FROM shipments s
+    WHERE s.carrier_id = ca.carrier_id
+) > ANY (
+    SELECT AVG(DATEDIFF(s.delivered_date, s.promised_date))
+    FROM shipments s
+    GROUP BY s.origin_hub_id
+);
+
+-- Question 11 (e)
+
+SELECT ca.carrier_name
+FROM carriers ca
+WHERE (
+    SELECT AVG(DATEDIFF(s.delivered_date, s.promised_date))
+    FROM shipments s
+    WHERE s.carrier_id = ca.carrier_id
+) > ALL (
+    SELECT AVG(DATEDIFF(s.delivered_date, s.promised_date))
+    FROM shipments s
+    GROUP BY s.origin_hub_id
+);
+
+-- Question 12
+
+SELECT DISTINCT c.customer_name
+FROM customers c
+INNER JOIN shipments s
+ON c.customer_id = s.customer_id
+WHERE s.destination_hub_id = 2;
+
+-- Question 13
+
+SELECT DISTINCT ca.carrier_name
+FROM carriers ca
+INNER JOIN shipments s
+ON ca.carrier_id = s.carrier_id
+WHERE s.shipping_cost > 600;
+
+-- Question 14
+
+SELECT
+    h.hub_name,
+    (
+        SELECT MAX(s1.shipping_cost)
+        FROM shipments s1
+        WHERE s1.origin_hub_id = h.hub_id
+        AND s1.shipping_cost < (
+            SELECT MAX(s2.shipping_cost)
+            FROM shipments s2
+            WHERE s2.origin_hub_id = h.hub_id
+        )
+    ) AS second_highest_cost
+FROM hubs h;
+
+-- Question 15
+
+SELECT * FROM shipments;
+SELECT * FROM hubs;
+SELECT * FROM carriers;
+SELECT * FROM customers;
